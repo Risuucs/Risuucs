@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kantin Sudut Rasa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="Style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="wrap">
+      <div class="header-atas">
+        <a class="brand" href="#" onclick="kosongkanCari()">Kantin Sudut Rasa</a>
+        <a class="ikon-keranjang" id="ikonKeranjang" href="#keranjang" aria-label="Keranjang">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/>
+          </svg>
+          <span class="lencana" id="lencana" hidden>0</span>
+        </a>
+      </div>
+      <div class="cari-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5A50" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>
+        </svg>
+        <input id="cari" type="search" aria-label="Cari makanan" placeholder="Mau makan apa hari ini?" oninput="cariTenan()">
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap isi">
+
+    <!-- Halaman 1: pilih stand -->
+    <div id="beranda">
+      <div class="chips" id="kategori"></div>
+      <h1 class="judul">Daftar stand</h1>
+      <div id="daftarTenan"></div>
+    </div>
+
+    <!-- Halaman 2: menu satu stand -->
+    <div id="halamanTenan" hidden>
+      <a class="kembali" href="#">&larr; Semua stand</a>
+      <h1 class="judul" id="judulMenu"></h1>
+      <p class="info" id="infoStand"></p>
+      <div id="menu"></div>
+    </div>
+
+    <!-- Halaman 3: keranjang -->
+    <div id="halamanKeranjang" class="sempit" hidden>
+      <a class="kembali" href="#">&larr; Lanjut belanja</a>
+      <h1 class="judul">Keranjang</h1>
+      <div id="isiKeranjang"></div>
+      <div class="total"><span>Total</span><span id="total">Rp 0</span></div>
+      <button class="tombol-utama" id="tombolCheckout" onclick="location.hash = '#checkout'">Checkout</button>
+    </div>
+
+    <!-- Halaman   4: checkout -->
+    <div id="halamanCheckout" class="sempit" hidden>
+      <a class="kembali" href="#keranjang">&larr; Kembali ke keranjang</a>
+      <h1 class="judul">Checkout</h1>
+      <div id="ringkasan"></div>
+      <div class="total"><span>Total</span><span id="totalCheckout">Rp 0</span></div>
+
+      <div class="grup">
+        <h2>Data pemesan</h2>
+        <label for="nama">Nama</label>
+        <input id="nama" type="text" placeholder="Nama kamu">
+        <label for="hp">No HP</label>
+        <input id="hp" type="tel" inputmode="numeric" maxlength="13" placeholder="08xxxxxxxxxx"
+               oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+        <label for="waktu">Waktu ambil</label>
+        <input id="waktu" type="time">
+        <label for="catatan">Catatan pesanan (boleh kosong)</label>
+        <input id="catatan" type="text" placeholder="Contoh: tidak pedas">
+      </div>
+
+      <button class="tombol-utama" onclick="bayarQris()">Bayar dengan QRIS</button>
+      <button class="tombol-kedua" onclick="pesan()">Pesan lewat WhatsApp (bayar di tempat)</button>
+    </div>
+
+  </main>
+
+  <!-- Popup pembayaran QRIS -->
+  <div class="modal" id="modalQris" hidden role="dialog" aria-modal="true" aria-label="Pembayaran QRIS">
+    <div class="modal-isi" id="qrisIsi"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+
+    const nomorWA = "6283188900326";
+
+    // Alamat server pembayaran QRIS (project Next.js di folder ini).
+    // Lokal: jalankan "npm run dev" -> http://localhost:3000
+    // Setelah deploy ke Vercel, ganti dengan alamatnya, contoh: "https://kantin-sudut-rasa.vercel.app"
+    const API_URL = "http://localhost:3000";
+
+   
+    const tenan = [
+      { id: 1, nama: "Tenan 1", kategori: "Makanan berat", buka: true, estimasi: "10–15 menit",
+        gambar: "gambar/tenan1.jpg",
+        menu: [
+          { id: 1, nama: "Nasi Goreng", deskripsi: "Nasi goreng dengan telur dan ayam suwir.", harga: 15000, gambar: "gambar/foto 1.jpg" },
+          { id: 2, nama: "Mie Ayam", deskripsi: "Mie dengan ayam cincang dan pangsit.", harga: 13000, habis: true }
+        ]},
+      { id: 2, nama: "Tenan 2", kategori: "Minuman", buka: true, estimasi: "5–10 menit",
+        menu: [
+          { id: 1, nama: "Es Teh", deskripsi: "Teh manis dingin.", harga: 5000, jenis: "minuman" },
+          { id: 2, nama: "Kopi Susu", deskripsi: "Kopi dengan susu.", harga: 12000, jenis: "minuman" }
+        ]},
+      { id: 3, nama: "Tenan 3", kategori: "Camilan", buka: true, estimasi: "5–10 menit",
+        menu: [
+          { id: 1, nama: "Bakso", deskripsi: "Bakso kuah hangat.", harga: 14000 }
+        ]},
+      { id: 4, nama: "Tenan 4", kategori: "Minuman", buka: true, estimasi: "5–10 menit",
+        menu: [
+          { id: 1, nama: "Juss Mangga", deskripsi: "Minuman dingin.", harga: 1000 },
+          { id: 2, nama: "Juss Alpukat", deskripsi: "Minuman dingin.", harga: 8000 },
+          { id: 3, nama: "Juss Jeruk", deskripsi: "Minuman dingin.", harga: 8000 }
+        ]}
+    ];
+
+    const KUNCI_SIMPAN = "keranjangKSR";
+    let kategoriAktif = "Semua";
+    let keranjang = muatKeranjang();
+    let timerToast = null;
+
+    function rupiah(angka) {
+      return "Rp " + angka.toLocaleString("id-ID");
+    }
+
+    // ---------- Penyimpanan keranjang  ----------
+    function muatKeranjang() {
+      const hasil = [];
+      try {
+        const data = JSON.parse(localStorage.getItem(KUNCI_SIMPAN));
+        if (Array.isArray(data)) {
+          data.forEach(function (k) {
+            const t = tenan.find(function (x) { return x.id === k.idTenan; });
+            const m = t ? t.menu.find(function (x) { return t.id + "-" + x.id === k.kunci; }) : null;
+            if (m) {
+              hasil.push({ kunci: k.kunci, idTenan: t.id, tenan: t.nama, nama: m.nama,
+                           harga: m.harga, jumlah: Math.max(1, Number(k.jumlah) || 1) });
+            }
+          });
+        }
+      } catch (e) {}
+      return hasil;
+    }
+
+    function simpanKeranjang() {
+      try { localStorage.setItem(KUNCI_SIMPAN, JSON.stringify(keranjang)); } catch (e) {}
+    }
+
+    // ---------- Tampilan umum ----------
+    function gambarHTML(src, teks) {
+      if (src) {
+        return `<img class="foto" src="${src}" alt="${teks}">`;
+      }
+      return `<div class="foto">Foto</div>`;
+    }
+
+    function tampilToast(teks) {
+      const el = document.getElementById("toast");
+      el.textContent = teks;
+      el.classList.add("tampil");
+      clearTimeout(timerToast);
+      timerToast = setTimeout(function () { el.classList.remove("tampil"); }, 1500);
+    }
+
+    // ---------- Halaman stand dan menu ----------
+    function tampilKategori() {
+      const daftar = ["Semua"];
+      tenan.forEach(function (t) {
+        if (!daftar.includes(t.kategori)) daftar.push(t.kategori);
+      });
+      let html = "";
+      daftar.forEach(function (k) {
+        const aktif = k === kategoriAktif ? " aktif" : "";
+        html += `<button class="chip${aktif}" onclick="pilihKategori('${k}')">${k}</button>`;
+      });
+      document.getElementById("kategori").innerHTML = html;
+    }
+
+    function pilihKategori(k) {
+      kategoriAktif = k;
+      tampilKategori();
+      tampilDaftarTenan();
+    }
+
+    function tampilDaftarTenan() {
+      const kata = document.getElementById("cari").value.trim().toLowerCase();
+      let html = "";
+      tenan.forEach(function (t) {
+        const cocokKata = t.nama.toLowerCase().includes(kata) ||
+                          t.kategori.toLowerCase().includes(kata) ||
+                          t.menu.some(function (m) { return m.nama.toLowerCase().includes(kata); });
+        const cocokKategori = kategoriAktif === "Semua" || t.kategori === kategoriAktif;
+        if (!cocokKata || !cocokKategori) return;
+
+        const status = t.buka
+          ? `<span class="badge buka">Buka</span><span class="kecil">Siap ${t.estimasi}</span>`
+          : `<span class="badge tutup">Tutup</span><span class="kecil">Belum bisa dipesan</span>`;
+        html += `
+          <a class="tkartu" href="#tenan-${t.id}">
+            ${gambarHTML(t.gambar, t.nama)}
+            <div class="isi-kartu">
+              <b>${t.nama}</b>
+              <span class="kecil">${t.kategori}</span>
+              <div class="status">${status}</div>
+            </div>
+          </a>`;
+      });
+      if (html === "") {
+        html = '<p class="kosong">Tidak ada yang cocok.</p>';
+      }
+      document.getElementById("daftarTenan").innerHTML = html;
+    }
+
+    function cariTenan() {
+      if (location.hash !== "" && location.hash !== "#") {
+        location.hash = "";
+      }
+      tampilDaftarTenan();
+    }
+
+    function kosongkanCari() {
+      document.getElementById("cari").value = "";
+      kategoriAktif = "Semua";
+      tampilKategori();
+      tampilDaftarTenan();
+    }
+
+    function tampilMenu(t) {
+      document.getElementById("judulMenu").textContent = t.nama;
+      document.getElementById("infoStand").textContent =
+        (t.buka ? "Buka" : "Tutup") + " · Siap " + t.estimasi;
+
+      let makanan = "";
+      let minuman = "";
+      t.menu.forEach(function (m) {
+        const nonaktif = !t.buka || m.habis;
+        let label = "Tambah ke Keranjang";
+        if (!t.buka) label = "Stand tutup";
+        else if (m.habis) label = "Stok habis";
+
+        const kartu = `
+          <div class="kartu">
+            ${gambarHTML(m.gambar, m.nama)}
+            <div class="isi-kartu">
+              <b>${m.nama}</b>
+              <span class="kecil">${m.deskripsi || ""}</span>
+              <div class="status"><b class="harga">${rupiah(m.harga)}</b>
+                <span class="kecil">${m.habis ? "Habis" : "Tersedia"}</span></div>
+              <button onclick="tambah(${t.id}, ${m.id})" ${nonaktif ? "disabled" : ""}>${label}</button>
+            </div>
+          </div>`;
+        if (m.jenis === "minuman") {
+          minuman += kartu;
+        } else {
+          makanan += kartu;
+        }
+      });
+
+      let html = "";
+      if (makanan !== "") {
+        html += `<h3>Makanan</h3><div class="grid">${makanan}</div>`;
+      }
+      if (minuman !== "") {
+        html += `<h3>Minuman</h3><div class="grid">${minuman}</div>`;
+      }
+      document.getElementById("menu").innerHTML = html;
+    }
+
+    // ---------- Pindah halaman sesuai alamat ----------
+    // "" = stand, #tenan-1 = menu stand, #keranjang, #checkout
+    function tampilkan(id) {
+      ["beranda", "halamanTenan", "halamanKeranjang", "halamanCheckout"].forEach(function (h) {
+        document.getElementById(h).hidden = h !== id;
+      });
+    }
+
+    function tampilHalaman() {
+      const h = location.hash;
+
+      if (h === "#keranjang") {
+        tampilkan("halamanKeranjang");
+      } else if (h === "#checkout") {
+        if (keranjang.length === 0) {
+          location.hash = "#keranjang";
+          return;
+        }
+        tampilkan("halamanCheckout");
+      } else {
+        const id = Number(h.replace("#tenan-", ""));
+        const t = tenan.find(function (x) { return x.id === id; });
+        if (t) {
+          tampilMenu(t);
+          tampilkan("halamanTenan");
+        } else {
+          tampilkan("beranda");
+        }
+      }
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- Keranjang ----------
+    function tambah(idTenan, idMenu) {
+      const t = tenan.find(function (x) { return x.id === idTenan; });
+      const m = t.menu.find(function (x) { return x.id === idMenu; });
+      if (!t.buka || m.habis) return;
+
+      const kunci = idTenan + "-" + idMenu;
+      const ada = keranjang.find(function (k) { return k.kunci === kunci; });
+      if (ada) {
+        ada.jumlah++;
+      } else {
+        keranjang.push({ kunci: kunci, idTenan: idTenan, tenan: t.nama, nama: m.nama, harga: m.harga, jumlah: 1 });
+      }
+      perbarui();
+      tampilToast("Ditambahkan ke keranjang");
+    }
+
+    function tambahKeranjang(kunci) {
+      const item = keranjang.find(function (k) { return k.kunci === kunci; });
+      item.jumlah++;
+      perbarui();
+    }
+
+    function kurang(kunci) {
+      const item = keranjang.find(function (k) { return k.kunci === kunci; });
+      item.jumlah--;
+      if (item.jumlah === 0) {
+        keranjang = keranjang.filter(function (k) { return k.kunci !== kunci; });
+      }
+      perbarui();
+      if (keranjang.length === 0 && location.hash === "#checkout") {
+        location.hash = "#keranjang";
+      }
+    }
+
+    function kelompok() {
+      const hasil = [];
+      keranjang.forEach(function (k) {
+        let g = hasil.find(function (x) { return x.idTenan === k.idTenan; });
+        if (!g) {
+          g = { idTenan: k.idTenan, tenan: k.tenan, item: [], subtotal: 0 };
+          hasil.push(g);
+        }
+        g.item.push(k);
+        g.subtotal += k.harga * k.jumlah;
+      });
+      return hasil;
+    }
+
+    function renderKeranjang() {
+      let html = "";
+      let total = 0;
+      kelompok().forEach(function (g) {
+        html += `<div class="grup"><h3>${g.tenan}</h3>`;
+        g.item.forEach(function (k) {
+          html += `
+            <div class="item">
+              <div class="item-teks"><b>${k.nama}</b><small>${rupiah(k.harga)}</small></div>
+              <div class="stepper">
+                <button aria-label="Kurangi ${k.nama}" onclick="kurang('${k.kunci}')">-</button>
+                <b>${k.jumlah}</b>
+                <button aria-label="Tambah ${k.nama}" onclick="tambahKeranjang('${k.kunci}')">+</button>
+              </div>
+            </div>`;
+        });
+        html += `<div class="subtotal"><span>Subtotal</span><span>${rupiah(g.subtotal)}</span></div></div>`;
+        total += g.subtotal;
+      });
+      if (keranjang.length === 0) {
+        html = '<p>Keranjang masih kosong. <a class="tautan" href="#">Lihat stand</a></p>';
+      }
+      document.getElementById("isiKeranjang").innerHTML = html;
+      document.getElementById("total").textContent = rupiah(total);
+      document.getElementById("tombolCheckout").disabled = keranjang.length === 0;
+    }
+
+    function renderCheckout() {
+      let html = "";
+      let total = 0;
+      kelompok().forEach(function (g) {
+        html += `<div class="grup"><h3>${g.tenan}</h3>`;
+        g.item.forEach(function (k) {
+          html += `<div class="baris"><span>${k.nama} x${k.jumlah}</span><span>${rupiah(k.harga * k.jumlah)}</span></div>`;
+        });
+        html += `<div class="subtotal"><span>Subtotal</span><span>${rupiah(g.subtotal)}</span></div></div>`;
+        total += g.subtotal;
+      });
+      document.getElementById("ringkasan").innerHTML = html;
+      document.getElementById("totalCheckout").textContent = rupiah(total);
+    }
+
+    function perbarui() {
+      simpanKeranjang();
+      let jumlahItem = 0;
+      keranjang.forEach(function (k) { jumlahItem += k.jumlah; });
+
+      const lencana = document.getElementById("lencana");
+      lencana.hidden = jumlahItem === 0;
+      lencana.textContent = jumlahItem > 99 ? "99+" : jumlahItem;
+      document.getElementById("ikonKeranjang").setAttribute("aria-label", "Keranjang, " + jumlahItem + " item");
+
+      renderKeranjang();
+      renderCheckout();
+    }
+
+    // ---------- Validasi form + susun pesanan ----------
+    // Mengembalikan { nama, hp, kode, total, teks } atau null kalau ada yang belum benar.
+    function siapkanPesanan() {
+      const nama = document.getElementById("nama").value.trim();
+      const hp = document.getElementById("hp").value.trim();
+      const waktu = document.getElementById("waktu").value;
+      const catatan = document.getElementById("catatan").value.trim();
+
+      if (keranjang.length === 0) {
+        alert("Keranjang masih kosong.");
+        return null;
+      }
+      if (nama === "" || hp === "" || waktu === "") {
+        alert("Isi nama, no HP, dan waktu ambil.");
+        return null;
+      }
+      if (hp.length < 10) {
+        alert("Nomor HP minimal 10 angka.");
+        return null;
+      }
+
+      const tidakTersedia = [];
+      keranjang.forEach(function (k) {
+        const t = tenan.find(function (x) { return x.id === k.idTenan; });
+        const m = t.menu.find(function (x) { return t.id + "-" + x.id === k.kunci; });
+        if (!t.buka || m.habis) tidakTersedia.push(k);
+      });
+      if (tidakTersedia.length > 0) {
+        const daftar = tidakTersedia.map(function (k) { return k.nama + " (" + k.tenan + ")"; }).join(", ");
+        keranjang = keranjang.filter(function (k) { return !tidakTersedia.includes(k); });
+        perbarui();
+        alert("Maaf, sudah tidak tersedia: " + daftar + ". Item itu dihapus dari keranjang.");
+        location.hash = "#keranjang";
+        return null;
+      }
+
+      // Satu pesanan per stand, masing-masing punya nomor pesanan
+      const kode = "KSR-" + String(Date.now()).slice(-5);
+      let teks = "Halo, saya mau pesan take away.\n";
+      teks += "Nama: " + nama + "\nNo HP: " + hp + "\nWaktu ambil: " + waktu + "\n";
+      if (catatan !== "") {
+        teks += "Catatan: " + catatan + "\n";
+      }
+      let total = 0;
+      kelompok().forEach(function (g, i) {
+        teks += "\n" + g.tenan + " (" + kode + "-" + (i + 1) + ")\n";
+        g.item.forEach(function (k) {
+          teks += "- " + k.nama + " x" + k.jumlah + "\n";
+        });
+        teks += "Subtotal: " + rupiah(g.subtotal) + "\n";
+        total += g.subtotal;
+      });
+      teks += "\nTotal: " + rupiah(total);
+
+      return { nama: nama, hp: hp, kode: kode, total: total, teks: teks };
+    }
+
+    function bukaWhatsApp(teks) {
+      window.open("https://wa.me/" + nomorWA + "?text=" + encodeURIComponent(teks));
+    }
+
+    // ---------- Kirim pesanan ke WhatsApp (bayar di tempat) ----------
+    function pesan() {
+      const p = siapkanPesanan();
+      if (!p) return;
+      bukaWhatsApp(p.teks + "\nPembayaran: bayar di tempat");
+    }
+
+    // ---------- Bayar dengan QRIS ----------
+    let qrisTx = null;        // data transaksi dari server (id, total, qr, expiresAt)
+    let qrisPesanan = null;   // isi pesanan yang sedang dibayar
+    let qrisTimer = null;
+    let qrisDetik = 0;
+    let qrisCekSibuk = false;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+    }
+
+    function isiModal(html) {
+      document.getElementById("qrisIsi").innerHTML = html;
+    }
+
+    function tutupQris(paksa) {
+      if (!paksa && qrisTx && qrisTimer && !confirm("Tutup pembayaran? Kalau kamu sudah transfer, pesanan belum terkirim ke penjual.")) return;
+      clearInterval(qrisTimer);
+      qrisTimer = null;
+      qrisTx = null;
+      document.getElementById("modalQris").hidden = true;
+    }
+
+    async function bayarQris() {
+      const p = siapkanPesanan();
+      if (!p) return;
+
+      qrisPesanan = p;
+      qrisTx = null;
+      document.getElementById("modalQris").hidden = false;
+      isiModal('<h2>Pembayaran QRIS</h2><p class="kecil">Membuat kode QR…</p>');
+
+      try {
+        const res = await fetch(API_URL + "/api/qris/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ amount: p.total, orderId: p.kode, nama: p.nama, hp: p.hp })
+        });
+        const d = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error(d.error || "Server menolak permintaan (kode " + res.status + ")");
+
+        qrisTx = d;
+        tampilQris();
+        qrisDetik = 0;
+        clearInterval(qrisTimer);
+        qrisTimer = setInterval(detakQris, 1000);
+      } catch (e) {
+        const koneksi = e instanceof TypeError;
+        isiModal(
+          '<h2>Gagal membuat QR</h2>' +
+          '<p class="kecil">' + esc(koneksi
+            ? "Tidak bisa terhubung ke server pembayaran (" + API_URL + "). Pastikan 'npm run dev' sedang berjalan dan ALLOWED_ORIGIN di .env.local sudah benar."
+            : e.message) + '</p>' +
+          '<button class="tombol-utama" onclick="bayarQris()">Coba lagi</button>' +
+          '<button class="tombol-kedua" onclick="tutupQris(true)">Tutup</button>'
+        );
+      }
+    }
+
+    function tampilQris() {
+      const t = qrisTx;
+      isiModal(
+        '<h2>Scan untuk bayar</h2>' +
+        '<img class="qr-gambar" src="' + esc(t.qr) + '" alt="Kode QRIS">' +
+        '<p class="kecil">Bayar tepat sampai digit terakhir:</p>' +
+        '<p class="qr-total">' + rupiah(t.total) + '</p>' +
+        '<p class="kecil">Termasuk kode unik ' + rupiah(t.total - t.baseAmount) + ' agar pembayaranmu dikenali otomatis.</p>' +
+        '<p class="qr-status" id="qrisStatus">Menunggu pembayaran… <span id="qrisSisa"></span></p>' +
+        '<button class="tombol-kedua" onclick="tutupQris(false)">Batalkan</button>'
+      );
+      hitungMundur();
+    }
+
+    function hitungMundur() {
+      const el = document.getElementById("qrisSisa");
+      if (!el || !qrisTx) return;
+      const sisa = Math.floor((new Date(qrisTx.expiresAt) - Date.now()) / 1000);
+      if (sisa > 0) {
+        el.textContent = "(" + String(Math.floor(sisa / 60)).padStart(2, "0") + ":" + String(sisa % 60).padStart(2, "0") + ")";
+      } else {
+        el.textContent = "(waktu habis, sedang memastikan…)";
+      }
+    }
+
+    async function detakQris() {
+      hitungMundur();
+      qrisDetik++;
+      if (qrisDetik % 3 !== 0 || qrisCekSibuk || !qrisTx) return; // cek server tiap 3 detik
+
+      qrisCekSibuk = true;
+      const id = qrisTx.id;
+      try {
+        const res = await fetch(API_URL + "/api/qris/status/" + id, { cache: "no-store" });
+        const d = await res.json();
+        if (!qrisTx || qrisTx.id !== id) return; // modal sudah ditutup
+        if (d.status === "success") qrisLunas();
+        else if (d.status === "expired") qrisKedaluwarsa();
+      } catch (e) {
+        // koneksi sesaat putus: abaikan, dicoba lagi 3 detik kemudian
+      } finally {
+        qrisCekSibuk = false;
+      }
+    }
+
+    function qrisLunas() {
+      clearInterval(qrisTimer);
+      qrisTimer = null;
+      const total = qrisTx.total;
+      const id = qrisTx.id;
+      const kodeUnik = total - qrisTx.baseAmount;
+
+      // Keranjang dikosongkan, datanya sudah tersimpan di qrisPesanan
+      keranjang = [];
+      perbarui();
+
+      const teks = qrisPesanan.teks +
+        "\nPembayaran: LUNAS via QRIS " + rupiah(total) + " (termasuk kode unik " + rupiah(kodeUnik) + ")" +
+        "\nID transaksi: " + id;
+
+      isiModal(
+        '<div class="qr-centang">✓</div>' +
+        '<h2>Pembayaran diterima</h2>' +
+        '<p class="qr-total">' + rupiah(total) + '</p>' +
+        '<p class="kecil">Satu langkah lagi: kirim pesananmu ke penjual lewat WhatsApp.</p>' +
+        '<button class="tombol-utama" id="kirimWA">Kirim pesanan ke WhatsApp</button>'
+      );
+      document.getElementById("kirimWA").onclick = function () {
+        bukaWhatsApp(teks);
+        tutupQris(true);
+        location.hash = "#";
+      };
+      qrisTx = { id: id, total: total, baseAmount: qrisTx.baseAmount }; // tetap tercatat selama popup terbuka
+    }
+
+    function qrisKedaluwarsa() {
+      clearInterval(qrisTimer);
+      qrisTimer = null;
+      isiModal(
+        '<h2>QR kedaluwarsa</h2>' +
+        '<p class="kecil">Waktu pembayaran habis. Jangan transfer ke QR ini. Buat QR baru untuk melanjutkan.</p>' +
+        '<button class="tombol-utama" onclick="bayarQris()">Buat QR baru</button>' +
+        '<button class="tombol-kedua" onclick="tutupQris(true)">Tutup</button>'
+      );
+    }
+
+    // ---------- Jalankan saat halaman dibuka ----------
+    window.addEventListener("hashchange", tampilHalaman);
+    tampilKategori();
+    tampilDaftarTenan();
+    perbarui();
+    tampilHalaman();
+  </script>
+</body>
+</html>
