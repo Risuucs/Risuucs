@@ -36,14 +36,14 @@ Hello! I am currently in my first semester studying **Informatics Management** a
 
 ## 🚀 Projects
 
-### 📖 [Risuumik](https://risuumik.vercel.app/)
+### 📖 [Risuumik](https://risuumik.my.id/)
 
-A personal comic reading web application built to practice web development and create a comfortable place to read comics. This project is not finished yet and is still under active development as I continue improving its features step by step.
+A personal comic reading website built to practice web development and create a comfortable place to read comics. This project is not finished yet and is still under active development as I continue improving its features step by step.
 
 - **Status:** Work in progress (still in development).
 - **Current Hosting:** Deployed on Vercel.
-- **Future Plan:** Moving to a VPS (self-hosted) with a custom `.id` domain.
-- **Live Site:** [risuumik.vercel.app](https://risuumik.vercel.app/)
+- **Future Plan:** Moving to a VPS (self-hosted).
+- **Live Site:** [risuumik.my.id](https://risuumik.my.id/)
 
 ## 📬 Get In Touch
 
