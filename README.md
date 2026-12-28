@@ -41,7 +41,6 @@ Hello! I am currently in my first semester studying **Informatics Management** a
 A personal comic reading website built to practice web development and create a comfortable place to read comics. This project is not finished yet and is still under active development as I continue improving its features step by step.
 
 - **Status:** Work in progress (still in development).
-- **Current Hosting:** Deployed on Vercel.
 - **Future Plan:** Moving to a VPS (self-hosted).
 - **Live Site:** [risuumik.my.id](https://risuumik.my.id/)
 
