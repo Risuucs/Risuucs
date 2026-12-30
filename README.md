@@ -42,7 +42,8 @@ A personal comic reading platform available on **Web** and **Android** with sync
 
 - **Status:** Live & actively developed (`Web` + `Android APK v1.4.0`).
 - **Live Site:** [risuumik.my.id](https://risuumik.my.id) · **Download APK:** [risuumik.my.id/tentang](https://risuumik.my.id/tentang)
-- **Future Plan:** Self-hosted proxy to bring more comic sources to the web version.
+- **Future Plan:** Moving to a self-hosted VPS to bring more comic sources to the web version.
+
 
 
 
