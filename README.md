@@ -38,13 +38,12 @@ Hello! I am currently in my first semester studying **Informatics Management** a
 
 ### 📖 [Risuumik](https://risuumik.my.id)
 
-A personal comic reading platform built for both **Web** and **Android**, created to practice full-stack and mobile development while providing a clean, comfortable reading experience. Both versions are live and share the same account system via Supabase (reading history, bookmarks, reading status, levels/EXP, titles, community chat, and reviews).
+A personal comic reading platform available on **Web** and **Android** with synced accounts, reading progress, levels/EXP, and community features. The **Android APK** currently has a more complete catalog (**MangaDex, Kiryuu, Shinigami**) than the web version.
 
-- **Web App:** Live at [risuumik.my.id](https://risuumik.my.id) (built with Next.js & Vercel).
-- **Android APK (`v1.4.0`):** Downloadable at [risuumik.my.id/tentang](https://risuumik.my.id/tentang) (built with Flutter).
-- **Catalog Note:** The **Android APK currently offers a more complete comic catalog** with multiple sources (**MangaDex**, **Kiryuu**, and **Shinigami**), while the web version currently uses MangaDex with more sources planned gradually.
-- **Status:** Live & actively developed (continuously adding features and polishing UI/UX).
-- **Future Plan:** Self-hosted backend/scraper proxy (VPS or personal home server) to bring more comic sources to the web version as well.
+- **Status:** Live & actively developed (`Web` + `Android APK v1.4.0`).
+- **Live Site:** [risuumik.my.id](https://risuumik.my.id) · **Download APK:** [risuumik.my.id/tentang](https://risuumik.my.id/tentang)
+- **Future Plan:** Self-hosted proxy to bring more comic sources to the web version.
+
 
 
 ## 📬 Get In Touch
